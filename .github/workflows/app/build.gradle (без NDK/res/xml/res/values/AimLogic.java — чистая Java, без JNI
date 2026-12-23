@@ -1,0 +1,45 @@
+package com.pixelaim;
+
+import java.nio.ByteBuffer;
+
+public class AimLogic {
+    private long lastSwipe = 0;
+
+    public float[] findCentroid(ByteBuffer buf, int w, int h,
+                                int rowStride, int pixelStride) {
+        long now = System.currentTimeMillis();
+        if (!Settings.enabled || now - lastSwipe < Settings.cooldown) return null;
+
+        int roiFrac = Settings.roiFrac;
+        int roiW = w / roiFrac, roiH = h / roiFrac;
+        int x0 = (w - roiW) / 2, y0 = (h - roiH) / 2;
+
+        long sumX = 0, sumY = 0;
+        int count = 0;
+
+        for (int y = y0; y < y0 + roiH; y += 2) {
+            int rowBase = y * rowStride;
+            for (int x = x0; x < x0 + roiW; x += 2) {
+                int idx = rowBase + x * pixelStride;
+                if (idx + 2 >= buf.limit()) continue;
+                int r = buf.get(idx) & 0xFF;
+                int g = buf.get(idx + 1) & 0xFF;
+                int b = buf.get(idx + 2) & 0xFF;
+                if (r >= Settings.rMin && g <= Settings.gMax && b <= Settings.bMax) {
+                    sumX += x;
+                    sumY += y;
+                    count++;
+                }
+            }
+        }
+
+        if (count < Settings.minPixels) return null;
+        lastSwipe = now;
+        float cx = (float) sumX / count;
+        float cy = (float) sumY / count;
+        float scx = w / 2f, scy = h / 2f;
+        float tx = scx + (cx - scx) * Settings.smooth;
+        float ty = scy + (cy - scy) * Settings.smooth;
+        return new float[]{tx, ty};
+    }
+}
