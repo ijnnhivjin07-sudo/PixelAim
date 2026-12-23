@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">PixelAim</string>
+    <string name="acc_desc">Служба свайпов для пиксельного аимбота</string>
+</resources>
